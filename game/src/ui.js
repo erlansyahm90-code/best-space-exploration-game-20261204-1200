@@ -23,6 +23,7 @@ export function createUI(root, cb) {
       <div class="stat"><label>PIAGAM</label><b id="stat-charters">0 / 9</b></div>
     </div>
   </div>
+  <div id="mission-line"><b>MENANG</b> — 9/9 Piagam terstempel sebelum Sol 40 &nbsp;·&nbsp; <b>KALAH</b> — Sol 40 tiba atau Hull 0%</div>
   <div id="panel-left">
     <div id="why-panel"><h2>MENGAPA RUTE INI?</h2><div id="why-body"><p class="muted">Klik sebuah situs di peta atau di daftar bawah untuk melihat hitungannya.</p></div></div>
     <div id="site-list"><h2>SITUS SURVEI — 9</h2><div id="site-rows"></div></div>
@@ -32,7 +33,7 @@ export function createUI(root, cb) {
     <div id="log-entries"></div>
   </div>
   <div id="panel-bottom">
-    <div id="charters"><h2>THE NINE CHARTERS</h2><div id="charter-chips"></div></div>
+    <div id="charters"><h2>THE NINE CHARTERS</h2><div id="charter-chips"></div><div id="charter-summary"></div></div>
     <div id="actions">
       <button id="btn-fly" class="primary">TERBANG (F)</button>
       <button id="btn-home">PULANG (R)</button>
@@ -46,7 +47,9 @@ export function createUI(root, cb) {
     <div class="scan-box">
       <h2>MEMINDAI: <span id="scan-site">—</span></h2>
       <p class="scan-hint">TAHAN <b>SPASI</b> atau tahan tombol di bawah untuk menahan jarum di zona hijau.</p>
+      <div class="scan-label">JARUM SINYAL — tahan di zona hijau</div>
       <div id="scan-dial"><div id="scan-band"></div><div id="scan-needle"></div></div>
+      <div class="scan-label">PROGRES PINDAI — <span id="scan-data">penemuan tercatat saat 100%</span></div>
       <div id="scan-bar"><div id="scan-fill"></div></div>
       <div id="scan-pct">0%</div>
       <button id="btn-scan-hold">TAHAN UNTUK MEMINDAI</button>
@@ -143,12 +146,12 @@ export function createUI(root, cb) {
       const sols = solsForLeg(au);
       body.innerHTML = `
       <h3>PULANG KE ${esc(STATION_NAME.toUpperCase())}</h3>
-      <p>Kestrel sedang di <b>${esc(site.name)}</b>. Hitungan pulang sebelum memilih situs berikutnya:</p>
+      <p class="why-clue">Kestrel sedang di <b>${esc(site.name)}</b>. Hitungan pulang sebelum memilih situs berikutnya:</p>
       <table>
-        <tr><td>Jarak pulang</td><td>${au.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${fuel} Bahan Bakar</b></td></tr>
-        <tr><td>Sisa bahan bakar</td><td><b>${state.fuel - fuel}</b> (sekarang ${state.fuel})</td></tr>
-        <tr><td>Waktu pulang</td><td><b>${sols} Sol</b> (tersisa ${TOTAL_SOLS - state.sol - sols + 1} Sol sesudahnya)</td></tr>
-        <tr><td>Kargo di kapal</td><td><b>${state.dataCargo} Data</b> — dibank saat berlabuh</td></tr>
+        <tr><td>Pulang</td><td>${au.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${fuel} Bahan Bakar</b></td></tr>
+        <tr><td>Sisa</td><td><b>${state.fuel - fuel}</b> (sekarang ${state.fuel})</td></tr>
+        <tr><td>Waktu</td><td><b>${sols} Sol</b> (tersisa ${TOTAL_SOLS - state.sol - sols + 1} Sol sesudahnya)</td></tr>
+        <tr class="why-opt"><td>Kargo</td><td><b>${state.dataCargo} Data</b> — dibank saat berlabuh</td></tr>
       </table>
       ${state.fuel < fuel ? `<p class="warn">⛽ BAHAN BAKAR TIDAK CUKUP untuk pulang — pakai DEREK DARURAT.</p>` : ''}`;
       return;
@@ -163,24 +166,24 @@ export function createUI(root, cb) {
     const warnBack = m.canAffordOut && !m.canAffordRoundTrip
       ? `<p class="warn">⚠ CADANGAN PULANG TIDAK CUKUP: sesudah tiba di ${esc(m.site.name)}, sisa ${state.fuel - m.outFuel} Bahan Bakar — pulang butuh ${m.backFuel}.</p>` : '';
     const compare = m.bestOther
-      ? `<p>Nilai terbaik lain: <b>${esc(m.bestOther.site.name)}</b> ${m.bestOther.value.toFixed(2)} — ${m.dataPerFuel >= m.bestOther.value ? 'rute ini LEBIH HEMAT.' : 'rute ini LEBIH BOROS.'}</p>` : '';
+      ? `<p class="why-compare">Nilai terbaik lain: <b>${esc(m.bestOther.site.name)}</b> ${m.bestOther.value.toFixed(2)} — ${m.dataPerFuel >= m.bestOther.value ? 'rute ini LEBIH HEMAT.' : 'rute ini LEBIH BOROS.'}</p>` : '';
     body.innerHTML = `
       <h3>${esc(m.site.name)} — ${esc(m.site.reach)}</h3>
-      <p>${esc(m.site.clue)}</p>
+      <p class="why-clue">${esc(m.site.clue)}</p>
       <table>
-        <tr><td>Jarak pergi</td><td>${m.outAu.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${m.outFuel} Bahan Bakar</b></td></tr>
-        <tr><td>Jarak pulang</td><td>${m.backAu.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${m.backFuel} Bahan Bakar</b></td></tr>
+        <tr><td>Pergi</td><td>${m.outAu.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${m.outFuel} Bahan Bakar</b></td></tr>
+        <tr><td>Pulang</td><td>${m.backAu.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${m.backFuel} Bahan Bakar</b></td></tr>
         <tr><td>Total</td><td><b>${m.totalFuel}</b> — sisa sesudah pulang: <b>${m.fuelAfter}</b></td></tr>
         <tr><td>Waktu</td><td>${m.outSols} pergi + ${1} pindai + ${m.backSols} pulang = <b>${m.totalSols} Sol</b> (sisa ${m.solsLeft} Sol)</td></tr>
         <tr><td>Bahaya</td><td><b>maks ${m.site.hazard}%</b> (Hull ${state.hull}%)</td></tr>
-        <tr><td>Nilai</td><td><b>${m.dataValue} ÷ ${m.totalFuel} = ${m.dataPerFuel.toFixed(2)} Data/Bahan Bakar</b></td></tr>
+        <tr class="why-opt"><td>Nilai</td><td><b>${m.dataValue} ÷ ${m.totalFuel} = ${m.dataPerFuel.toFixed(2)} Data/Bahan Bakar</b></td></tr>
       </table>
-      <p class="muted">Stasiun Akar mengorbit di 0,6 AU — jarak tempuh = AU situs − 0,6.</p>
+      <p class="muted why-note">Stasiun Akar mengorbit di 0,6 AU — jarak tempuh = AU situs − 0,6.</p>
       ${compare}${warnOut}${warnBack}`;
   }
 
   function renderLog(state) {
-    const entries = state.log.slice(-9);
+    const entries = state.log.slice(-7);
     $('log-entries').innerHTML = entries.length === 0
       ? '<p class="muted">Belum ada penemuan. Ship\'s Log menunggu entri pertama Kestrel.</p>'
       : entries.map((e) => `<p><b>Sol ${e.sol} —</b> ${esc(e.text)}</p>`).join('');
@@ -192,6 +195,12 @@ export function createUI(root, cb) {
       const done = isSurveyed(state, c.siteId);
       return `<span class="chip ${done ? 'stamped' : ''}">${esc(c.name)}<br><small>${esc(c.siteName)}</small><br><b>${done ? '✓ STEMPEL' : '○'}</b></span>`;
     }).join('');
+    // One-line summary used by the compact (<=900px) layout, where the
+    // nine tiles no longer fit: same facts, one line of text.
+    const stamped = CHARTERS.filter((c) => isSurveyed(state, c.siteId));
+    $('charter-summary').textContent = stamped.length === 0
+      ? `PIAGAM 0/9 — belum ada yang terstempel`
+      : `PIAGAM ${stamped.length}/9 — ${stamped.map((c) => `✓ ${c.siteName}`).join(' · ')}`;
   }
 
   function renderShop(state) {
@@ -238,8 +247,16 @@ export function createUI(root, cb) {
     // Scan overlay follows the minigame.
     const scanning = state.phase === 'scanning' && scan.active;
     $('scan-overlay').classList.toggle('hidden', !scanning);
+    // While scanning, the left panels (WHY + site list) step aside: the
+    // scan is a focused minigame and the frame stays readable.
+    document.body.classList.toggle('is-scanning', scanning);
     if (scanning) {
-      $('scan-site').textContent = `${siteById(scan.siteId).name} — ${siteById(scan.siteId).discovery}`;
+      // Compact frames get the site name only (the discovery is named in
+      // the progress label and lands in the log at 100%).
+      $('scan-site').textContent = window.innerWidth < 900
+        ? siteById(scan.siteId).name
+        : `${siteById(scan.siteId).name} — ${siteById(scan.siteId).discovery}`;
+      $('scan-data').textContent = `${siteById(scan.siteId).data + state.scanBonus} Data tercatat saat 100%`;
       $('scan-needle').style.left = `${50 + scan.needle * 44}%`;
       $('scan-fill').style.width = `${Math.round(scan.progress * 100)}%`;
       $('scan-pct').textContent = `${Math.round(scan.progress * 100)}% — ${Math.abs(scan.needle) < 0.38 ? 'SINYAL TERKUNCI' : 'SINYAL LIAR — TAHAN!'}`;

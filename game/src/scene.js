@@ -30,7 +30,7 @@ function makeLabelSprite(text, subtext, accent) {
   // sprite Veyra). Panel DOM tetap di atas canvas, jadi ini tidak menabrak UI.
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
   sprite.renderOrder = 999;
-  sprite.scale.set(11, 3.4, 1);
+  sprite.scale.set(12, 3.7, 1);
   // Redrawable: the fuel figure in a site label follows the live fuel
   // rate (the Ion Engine lowers it), so the label never contradicts the
   // WHY panel.
@@ -84,7 +84,7 @@ function buildShip() {
   g.fillRect(0, 0, 64, 64);
   const glowTex = new THREE.CanvasTexture(glowCanvas);
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false }));
-  glow.scale.set(2.2, 2.2, 1);
+  glow.scale.set(3.6, 3.6, 1);
   glow.position.z = -1.8;
   glow.name = 'engineGlow';
   ship.add(nose, body, wingL, fin, glow);
@@ -199,10 +199,16 @@ export function createWorld(canvas) {
   stationLabel.position.copy(stationPos).add(new THREE.Vector3(0, 5.2, 0));
   scene.add(stationLabel);
 
-  // The SV Kestrel. (Skala 2.6 sejak ronde perbaikan 1 — di cover lama
-  // kapal hanya ~40 px dan nyaris tak terlihat di contact sheet juri.)
+  // The SV Kestrel. (Skala 3.6 + label nama sejak v2 — veto penyerang:
+  // protagonis harus TERBACA di keempat frame. Label adalah anak grup
+  // kapal, skalanya dikompensasi supaya ukuran dunianya sama dengan
+  // label situs, dan ia mengikuti kapal ke mana pun ia terbang.)
   const ship = buildShip();
-  ship.scale.setScalar(2.6);
+  ship.scale.setScalar(3.6);
+  const shipLabel = makeLabelSprite('SV KESTREL', 'KAPTEN MARA ILVES', '#7fd4ff');
+  shipLabel.scale.set(12 / 3.6, 3.7 / 3.6, 1);
+  shipLabel.position.set(0, 2.6, 0);
+  ship.add(shipLabel);
   ship.position.copy(stationPos).add(new THREE.Vector3(0, 1.5, 4));
   scene.add(ship);
 
@@ -322,6 +328,37 @@ export function createWorld(canvas) {
       scanRing.position.set(pos.x, 0.4, pos.z);
       scanRing.material.opacity = 0.9 - progress * 0.4;
       scanRing.visible = true;
+    },
+    // Frame-proof helper (screenshot harness): screen-space boxes of
+    // every map label plus the ship's centre, for clipping checks.
+    labelBoxes() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const box = (obj, sx, sy) => {
+        const p = new THREE.Vector3();
+        obj.getWorldPosition(p);
+        const dist = camera.position.distanceTo(p);
+        p.project(camera);
+        const cx = (p.x * 0.5 + 0.5) * w;
+        const cy = (-p.y * 0.5 + 0.5) * h;
+        const visH = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+        const hw = (sx / 2) / visH * h;
+        const hh = (sy / 2) / visH * h;
+        return {
+          cx: Math.round(cx), cy: Math.round(cy),
+          x: Math.round(cx - hw), y: Math.round(cy - hh),
+          right: Math.round(cx + hw), bottom: Math.round(cy + hh),
+        };
+      };
+      const out = [];
+      for (const [id, e] of siteObjects) out.push({ id, ...box(e.label, 12, 3.7) });
+      out.push({ id: 'stasiun-akar', ...box(stationLabel, 12, 3.7) });
+      out.push({ id: 'SV-KESTREL', ...box(shipLabel, 12, 3.7) });
+      const sp = new THREE.Vector3();
+      ship.getWorldPosition(sp);
+      sp.project(camera);
+      out.push({ id: 'ship-pos', cx: Math.round((sp.x * 0.5 + 0.5) * w), cy: Math.round((-sp.y * 0.5 + 0.5) * h) });
+      return out;
     },
     pickSite(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();

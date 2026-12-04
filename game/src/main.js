@@ -211,6 +211,9 @@ const shot = params.get('shot');
 if (shot) {
   applyShot(shot, { state, world, scan, ui });
   window.__shot = shot;
+  // Frame-proof probes (screenshot harness only): label screen boxes.
+  window.__world = world;
+  window.__state = state;
 } else {
   ui.render(state, scan);
 }
@@ -224,9 +227,13 @@ function loop(now) {
   if (state.phase === 'flying') {
     updateFlight(state, world, dt, audio);
   } else if (state.phase === 'scanning' && scan.active) {
-    const done = scan.update(dt, state, (p) => audio.scanTick(p));
+    // In a screenshot preset the scan is staged mid-sweep: freeze the
+    // minigame so the rendered progress is exactly the staged figure.
+    if (!shot) {
+      const done = scan.update(dt, state, (p) => audio.scanTick(p));
+      if (done === 'done') finishScan();
+    }
     world.setScanRing(scan.siteId, scan.progress);
-    if (done === 'done') finishScan();
   }
   world.update(dt, now / 1000, state.sol);
   if (world.lastFuelRate !== state.fuelPerAu) {
@@ -241,6 +248,11 @@ function loop(now) {
   }
   framesRendered++;
   if (framesRendered === 3) window.__shotReady = true;
+  // Frame-proof probe bridge: the harness reads label boxes through the
+  // DOM (shared across JS worlds) once the camera has settled.
+  if (shot && framesRendered === 6) {
+    document.body.setAttribute('data-labels', JSON.stringify(world.labelBoxes()));
+  }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
