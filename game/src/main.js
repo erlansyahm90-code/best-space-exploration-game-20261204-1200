@@ -37,6 +37,11 @@ function selectSite(siteId) {
 function flyToSelected() {
   if (state.phase !== 'map' || !state.selectedSiteId) return;
   const siteId = state.selectedSiteId;
+  if (siteId === state.location) {
+    addLog(state, `Kestrel sudah mengorbit ${siteById(siteId).name}.`);
+    markDirty();
+    return;
+  }
   if (isSurveyed(state, siteId)) {
     addLog(state, `${siteById(siteId).name} sudah terpetakan — Piagamnya sudah terstempel.`);
     markDirty();

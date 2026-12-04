@@ -132,7 +132,9 @@ export function createUI(root, cb) {
 
   function renderWhy(state) {
     const body = $('why-body');
-    const id = state.selectedSiteId;
+    // A "route" to the site the ship already orbits is not a route: show
+    // the return-home maths instead.
+    const id = state.selectedSiteId === state.location ? null : state.selectedSiteId;
     if (!id && state.location !== 'station') {
       // No site selected while away from home: show the return-home maths.
       const site = siteById(state.location);
@@ -225,6 +227,7 @@ export function createUI(root, cb) {
     if (!$('shop-modal').classList.contains('hidden')) renderShop(state);
     const flying = state.phase === 'flying';
     $('btn-fly').disabled = flying || !state.selectedSiteId
+      || state.selectedSiteId === state.location
       || (state.selectedSiteId && !routeMath(state, state.selectedSiteId).canAffordOut);
     $('btn-fly').textContent = flying ? 'TERBANG…' : 'TERBANG (F)';
     $('btn-home').disabled = flying || state.location === 'station';
