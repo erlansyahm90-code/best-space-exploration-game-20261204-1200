@@ -25,7 +25,11 @@ function makeLabelSprite(text, subtext, accent) {
   canvas.height = 160;
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  // Label adalah anotasi peta: selalu tergambar di atas bintang/planet di
+  // belakangnya (ronde perbaikan 1 — label Stasiun Akar sempat tertutup
+  // sprite Veyra). Panel DOM tetap di atas canvas, jadi ini tidak menabrak UI.
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+  sprite.renderOrder = 999;
   sprite.scale.set(11, 3.4, 1);
   // Redrawable: the fuel figure in a site label follows the live fuel
   // rate (the Ion Engine lowers it), so the label never contradicts the
@@ -195,9 +199,10 @@ export function createWorld(canvas) {
   stationLabel.position.copy(stationPos).add(new THREE.Vector3(0, 5.2, 0));
   scene.add(stationLabel);
 
-  // The SV Kestrel.
+  // The SV Kestrel. (Skala 2.6 sejak ronde perbaikan 1 — di cover lama
+  // kapal hanya ~40 px dan nyaris tak terlihat di contact sheet juri.)
   const ship = buildShip();
-  ship.scale.setScalar(1.7);
+  ship.scale.setScalar(2.6);
   ship.position.copy(stationPos).add(new THREE.Vector3(0, 1.5, 4));
   scene.add(ship);
 
@@ -221,6 +226,10 @@ export function createWorld(canvas) {
 
   // Simple orbit camera: drag to orbit, wheel to zoom.
   const cam = { theta: 0.6, phi: 1.05, radius: 95, target: new THREE.Vector3(0, 0, 6), autoDrift: true };
+  // Tampilan finale: Veyra yang sekarat — lebih merah, lebih gelap, halo
+  // membengkak, denyut lebih kasar (ronde perbaikan 1: di shot finale lama
+  // bintang tampak sama seperti shot lain).
+  let finaleLook = false;
   let dragging = false;
   let lastX = 0;
   let lastY = 0;
@@ -290,6 +299,20 @@ export function createWorld(canvas) {
       cam.radius = 95;
       cam.autoDrift = true;
     },
+    // Komposisi shot: putar/zoom kamera ke sudut tetap (dipakai preset
+    // screenshot supaya label situs tidak bertabrakan dengan panel UI).
+    setView(theta, phi, radius, target) {
+      cam.theta = theta;
+      cam.phi = phi;
+      cam.radius = radius;
+      cam.target.copy(target);
+      cam.autoDrift = false;
+    },
+    // Veyra di ambang padam (finale): lebih merah/gelap, halo membengkak.
+    setFinaleLook() {
+      finaleLook = true;
+      veyraHalo.scale.set(48, 48, 1);
+    },
     setScanRing(siteId, progress) {
       if (!siteId) { scanRing.visible = false; return; }
       const pos = siteWorldPosition(SITES.find((s) => s.id === siteId));
@@ -322,10 +345,11 @@ export function createWorld(canvas) {
     update(dt, elapsed, sol) {
       // Veyra burns hotter and faster as Sol 40 approaches.
       const urgency = Math.min(1, sol / 40);
-      const pulse = 1 + Math.sin(elapsed * (1.2 + urgency * 2.4)) * (0.04 + urgency * 0.05);
+      const dying = finaleLook ? 1 : 0;
+      const pulse = 1 + Math.sin(elapsed * (1.2 + urgency * 2.4 + dying * 1.6)) * (0.04 + urgency * 0.05 + dying * 0.06);
       veyra.scale.setScalar(pulse);
-      veyra.material.color.setHSL(0.045 - urgency * 0.02, 0.95, 0.5 + Math.sin(elapsed * 2) * 0.03);
-      starLight.intensity = 900 + Math.sin(elapsed * 3) * 90 + urgency * 250;
+      veyra.material.color.setHSL(0.045 - urgency * 0.02 - dying * 0.02, 0.95, 0.5 + Math.sin(elapsed * 2) * 0.03 - dying * 0.15);
+      starLight.intensity = 900 + Math.sin(elapsed * 3) * 90 + urgency * 250 - dying * 350;
       ringMesh.rotation.z += dt * 0.4;
       station.rotation.y += dt * 0.15;
       for (const { mesh } of siteObjects.values()) mesh.rotation.y += dt * 0.1;

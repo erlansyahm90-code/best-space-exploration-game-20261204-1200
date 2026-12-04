@@ -121,7 +121,7 @@ export function createUI(root, cb) {
       const oneWay = Math.ceil((s.au - STATION_AU) * state.fuelPerAu);
       return `<button class="site-row ${sel ? 'selected' : ''} ${done ? 'done' : ''}" data-site="${s.id}">
         <span class="sr-name">${esc(s.name)}</span>
-        <span class="sr-meta">${s.reach} · ${s.au.toFixed(1)} AU · ${oneWay} FUEL · ${s.data + state.scanBonus} DATA</span>
+        <span class="sr-meta">${s.au.toFixed(1)} AU · ${oneWay} FUEL · ${s.data + state.scanBonus} DATA</span>
         <span class="sr-state">${done ? '✓ TERPETAKAN' : 'BELUM'}</span>
       </button>`;
     }).join('');
@@ -146,7 +146,7 @@ export function createUI(root, cb) {
       <p>Kestrel sedang di <b>${esc(site.name)}</b>. Hitungan pulang sebelum memilih situs berikutnya:</p>
       <table>
         <tr><td>Jarak pulang</td><td>${au.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${fuel} Bahan Bakar</b></td></tr>
-        <tr><td>Bahan bakar sesudah pulang</td><td><b>${state.fuel - fuel}</b> (sekarang ${state.fuel})</td></tr>
+        <tr><td>Sisa bahan bakar</td><td><b>${state.fuel - fuel}</b> (sekarang ${state.fuel})</td></tr>
         <tr><td>Waktu pulang</td><td><b>${sols} Sol</b> (tersisa ${TOTAL_SOLS - state.sol - sols + 1} Sol sesudahnya)</td></tr>
         <tr><td>Kargo di kapal</td><td><b>${state.dataCargo} Data</b> — dibank saat berlabuh</td></tr>
       </table>
@@ -163,18 +163,19 @@ export function createUI(root, cb) {
     const warnBack = m.canAffordOut && !m.canAffordRoundTrip
       ? `<p class="warn">⚠ CADANGAN PULANG TIDAK CUKUP: sesudah tiba di ${esc(m.site.name)}, sisa ${state.fuel - m.outFuel} Bahan Bakar — pulang butuh ${m.backFuel}.</p>` : '';
     const compare = m.bestOther
-      ? `<p>Nilai terbaik lain: <b>${esc(m.bestOther.site.name)}</b> ${m.bestOther.value.toFixed(2)} Data/Bahan Bakar — ${m.dataPerFuel >= m.bestOther.value ? 'rute ini LEBIH HEMAT.' : 'rute ini LEBIH BOROS.'}</p>` : '';
+      ? `<p>Nilai terbaik lain: <b>${esc(m.bestOther.site.name)}</b> ${m.bestOther.value.toFixed(2)} — ${m.dataPerFuel >= m.bestOther.value ? 'rute ini LEBIH HEMAT.' : 'rute ini LEBIH BOROS.'}</p>` : '';
     body.innerHTML = `
       <h3>${esc(m.site.name)} — ${esc(m.site.reach)}</h3>
       <p>${esc(m.site.clue)}</p>
       <table>
         <tr><td>Jarak pergi</td><td>${m.outAu.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${m.outFuel} Bahan Bakar</b></td></tr>
         <tr><td>Jarak pulang</td><td>${m.backAu.toFixed(1)} AU × ${state.fuelPerAu.toFixed(1)} = <b>${m.backFuel} Bahan Bakar</b></td></tr>
-        <tr><td>Total bahan bakar</td><td><b>${m.totalFuel}</b> — sisa sesudah pulang: <b>${m.fuelAfter}</b></td></tr>
-        <tr><td>Waktu</td><td>${m.outSols} Sol pergi + ${1} Sol pindai + ${m.backSols} Sol pulang = <b>${m.totalSols} Sol</b> (tersisa ${m.solsLeft} Sol sesudahnya)</td></tr>
-        <tr><td>Bahaya pindai</td><td><b>${m.site.hazard}%</b> Hull vs Hull sekarang ${state.hull}%</td></tr>
-        <tr><td>Nilai penemuan</td><td><b>${m.dataValue} Data</b> ÷ ${m.totalFuel} Bahan Bakar = <b>${m.dataPerFuel.toFixed(2)} Data per Bahan Bakar</b></td></tr>
+        <tr><td>Total</td><td><b>${m.totalFuel}</b> — sisa sesudah pulang: <b>${m.fuelAfter}</b></td></tr>
+        <tr><td>Waktu</td><td>${m.outSols} pergi + ${1} pindai + ${m.backSols} pulang = <b>${m.totalSols} Sol</b> (sisa ${m.solsLeft} Sol)</td></tr>
+        <tr><td>Bahaya</td><td><b>maks ${m.site.hazard}%</b> (Hull ${state.hull}%)</td></tr>
+        <tr><td>Nilai</td><td><b>${m.dataValue} ÷ ${m.totalFuel} = ${m.dataPerFuel.toFixed(2)} Data/Bahan Bakar</b></td></tr>
       </table>
+      <p class="muted">Stasiun Akar mengorbit di 0,6 AU — jarak tempuh = AU situs − 0,6.</p>
       ${compare}${warnOut}${warnBack}`;
   }
 

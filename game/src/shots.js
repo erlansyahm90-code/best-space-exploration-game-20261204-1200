@@ -48,23 +48,27 @@ export function applyShot(name, ctx) {
     surveyAsIfDone(state, world, 'ember-reef', 3);
     surveyAsIfDone(state, world, 'cinder-shelf', 5);
     bankAsIfDocked(state); // 12 + 14 = 26 Data banked, hull +30, fuel 100
-    surveyAsIfDone(state, world, 'hollow-lantern', 8); // +20 Data in cargo
-    state.fuel = 64; // bahan bakar di tengah perjalanan berantai
+    surveyAsIfDone(state, world, 'hollow-lantern', 9); // +20 Data in cargo
+    state.fuel = 63; // bahan bakar di tengah perjalanan berantai (100−3−7−8−19)
     state.hull = 88;
     placeShipNearSite(world, 'hollow-lantern', { x: 5, y: 2, z: 7 });
     state.selectedSiteId = 'pale-meridian';
     drawPlannedRoute(state, world, 'pale-meridian');
-    world.focusSystem();
+    // Radius 160 (bukan 95): satu-satunya jarak yang memuat SEMUA label
+    // situs di zona bebas panel pada 1280×720 (diukur via proyeksi kamera).
+    world.setView(0.6, 1.05, 160, new THREE.Vector3(0, 0, 6));
   } else if (name === 'scan') {
     // Mid-scan at Hollow Lantern: needle in the green band, 62% done.
+    // Riwayat: Ember Sol 3, Cinder Sol 5 (berantai), pulang, terbang ke
+    // Hollow — pindai sedang berjalan di Sol 8 (belum menagih 1 Sol).
     state.phase = 'scanning';
-    state.sol = 12;
+    state.sol = 8;
     state.location = 'hollow-lantern';
     surveyAsIfDone(state, world, 'ember-reef', 3);
     surveyAsIfDone(state, world, 'cinder-shelf', 5);
     bankAsIfDocked(state); // 26 Data banked
-    state.fuel = 41;
-    state.hull = 92;
+    state.fuel = 63;
+    state.hull = 100;
     placeShipNearSite(world, 'hollow-lantern', { x: 4, y: 2, z: 6 });
     scan.start('hollow-lantern');
     scan.progress = 0.62;
@@ -73,15 +77,17 @@ export function applyShot(name, ctx) {
     world.focusOn(siteWorldPosition(siteById('hollow-lantern')), 46, 2);
   } else if (name === 'charters') {
     // Four charters stamped, docked at home, shop open, 62 Data banked.
+    // Riwayat berantai: Ember Sol 3, Cinder Sol 5, Ashen Sol 7, Hollow
+    // Sol 9, lalu pulang (2 Sol) — berlabuh di Sol 11.
     state.phase = 'map';
-    state.sol = 19;
+    state.sol = 11;
     state.location = 'station';
     state.upgradesOwned = ['tank-1'];
     state.fuelCapacity = 140;
     surveyAsIfDone(state, world, 'ember-reef', 3);
     surveyAsIfDone(state, world, 'cinder-shelf', 5);
     surveyAsIfDone(state, world, 'ashen-choir', 7);
-    surveyAsIfDone(state, world, 'hollow-lantern', 11);
+    surveyAsIfDone(state, world, 'hollow-lantern', 9);
     bankAsIfDocked(state); // 12+14+16+20 = 62 Data banked, fuel 140, hull 100
     world.ship.position.copy(stationWorldPosition()).add(new THREE.Vector3(0, 1.5, 5));
     ui.openShop(state);
@@ -109,7 +115,8 @@ export function applyShot(name, ctx) {
     placeShipNearSite(world, 'far-candle', { x: 5, y: 2, z: 7 });
     const far = siteWorldPosition(siteById('far-candle'));
     world.setRoute(far, stationWorldPosition(), null);
-    world.focusOn(new THREE.Vector3(far.x * 0.35, 0, far.z * 0.35), 95);
+    world.setFinaleLook(); // Veyra tampak sekarat di shot ini
+    world.focusOn(new THREE.Vector3(far.x * 0.35, 0, far.z * 0.35), 115);
   }
   ui.render(state, scan);
   return true;

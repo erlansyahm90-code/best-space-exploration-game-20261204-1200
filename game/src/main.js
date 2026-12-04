@@ -3,9 +3,9 @@
 // docking, the shop and the end of the run. The rules live in state.js,
 // the world in scene.js, the panels in ui.js; this file only wires them.
 
-import { SITES, siteById } from './data.js';
+import { SITES, SOLS_PER_SCAN, siteById } from './data.js';
 import {
-  addLog, applySurveyResult, buyUpgrade, checkEnd, createInitialState,
+  addLog, advanceSols, applySurveyResult, buyUpgrade, checkEnd, createInitialState,
   emergencyTow, isSurveyed,
 } from './state.js';
 import { createWorld, siteWorldPosition, stationWorldPosition } from './scene.js';
@@ -55,6 +55,10 @@ function flyToSelected() {
       addLog(state, `Kestrel tiba di ${siteById(arr.siteId).name}. Pemindai siap — tahan SPASI.`);
       state.phase = 'scanning';
       scan.start(arr.siteId);
+      // VETO 2 (ronde perbaikan 1): sinkronkan tombol yang SUDAH ditekan —
+      // pemain yang menahan SPASI sejak terbang harus langsung memindai
+      // dengan kecepatan normal, bukan menunggu lepas + tekan ulang.
+      scan.holding = heldKeys.has('Space');
       world.setScanRing(arr.siteId, 0);
       world.focusOn(siteWorldPosition(siteById(arr.siteId)), 46, 2);
     }
@@ -88,6 +92,11 @@ function finishScan() {
   const dmg = scan.rollDamage(state);
   scan.stop();
   world.setScanRing(null, 0);
+  // VETO 1 (ronde perbaikan 1): pindai benar-benar memakan 1 Sol — panel
+  // MENGAPA sudah lama menagihnya, game-nya yang belum. Maju dulu supaya
+  // log penemuan tercatat di Sol saat pindai selesai.
+  advanceSols(state, SOLS_PER_SCAN);
+  addLog(state, `Pindai ${siteById(siteId).name} selesai — ${SOLS_PER_SCAN} Sol berlalu saat memindai.`);
   applySurveyResult(state, siteId, dmg);
   audio.discovery();
   if (dmg > 0) audio.alarm();
